@@ -30,5 +30,6 @@
 
   .content {
     padding: 1rem;
+    max-width: 100%;
   }
 </style>

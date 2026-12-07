@@ -5,6 +5,7 @@ import Register from '@/views/Register.vue'
 import Gallery from '@/views/Gallery.vue'
 import Picture from '@/views/Picture.vue'
 import Draw from '@/views/Draw.vue'
+import NotFound from '@/views/NotFound.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,6 +16,7 @@ const router = createRouter({
     { path: '/gallery', name: 'gallery', component: Gallery },
     { path: '/gallery/:id', name: 'picture', component: Picture },
     { path: '/draw', name: 'draw', component: Draw },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound },
   ],
 })
 

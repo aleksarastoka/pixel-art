@@ -21,6 +21,7 @@
     border-bottom: dotted 3px #FFCCBC;
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     gap: 1rem;
   }
 
