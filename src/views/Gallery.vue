@@ -1,168 +1,150 @@
 <template>
-  <h1>{{ heading }}</h1>
+  <h1>{{ title }}</h1>
   <p v-if="author"><RouterLink :to="{ name: 'gallery' }">Prikaži sve crteže</RouterLink></p>
 
-  <p v-if="pictures.loading">Učitavanje crteža…</p>
-  <p v-else-if="pictures.failed">Crteži nisu učitani.</p>
-  <p v-else-if="pictures.items.length === 0">Nema crteža.</p>
+  <p v-if="loading">Učitavanje crteža…</p>
+  <p v-else-if="error">{{ error }}</p>
+  <p v-else-if="pictureStore.pictures.length === 0">Nema crteža.</p>
 
-  <template v-else>
-    <div class="grid">
-      <PictureCard
-        v-for="p in pictures.items"
-        :key="p.picture_id"
-        :picture="p"
-        @rename="startRename(p)"
-        @remove="startDelete(p)"
-      />
-    </div>
-
-    <v-pagination
-      v-if="pageCount > 1"
-      :model-value="page"
-      :length="pageCount"
-      @update:model-value="goToPage"
+  <div v-else class="grid">
+    <PictureCard
+      v-for="picture in pictureStore.pictures"
+      :key="picture.picture_id"
+      :picture="picture"
+      @rename="startRename(picture)"
+      @remove="toDelete = picture"
     />
-  </template>
+  </div>
+
+  <v-pagination v-if="pageCount > 1" :model-value="page" :length="pageCount" @update:model-value="goToPage" />
 
   <!-- promena imena -->
-  <v-dialog v-model="renameOpen" max-width="420">
-    <v-card title="Promeni ime">
-      <v-form ref="renameForm" @submit.prevent="confirmRename">
-        <v-card-text>
-          <v-text-field v-model="newName" label="Novo ime" :rules="pictureNameRules" autofocus />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="renameOpen = false">Otkaži</v-btn>
-          <v-btn type="submit" color="primary" :loading="busy">Sačuvaj</v-btn>
-        </v-card-actions>
-      </v-form>
-    </v-card>
-  </v-dialog>
+  <Dialog :show="toRename !== null" @close="toRename = null">
+    <template #title>Promeni ime</template>
+    <v-form ref="renameForm" @submit.prevent="rename">
+      <v-text-field v-model="newName" label="Novo ime" :rules="pictureNameRules" autofocus />
+      <div class="buttons">
+        <v-btn variant="text" @click="toRename = null">Otkaži</v-btn>
+        <v-btn type="submit" color="primary" :loading="busy">Sačuvaj</v-btn>
+      </div>
+    </v-form>
+  </Dialog>
 
-  <!-- potvrda brisanja (destruktivna akcija) -->
-  <v-dialog v-model="deleteOpen" max-width="420">
-    <v-card title="Obriši crtež">
-      <v-card-text>
-        Da li sigurno želiš da obrišeš „{{ selected?.name }}”? Ovo ne može da se poništi.
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn @click="deleteOpen = false">Otkaži</v-btn>
-        <v-btn color="error" :loading="busy" @click="confirmDelete">Obriši</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <!-- brisanje je destruktivna akcija, pa korisnik mora da ga potvrdi -->
+  <Dialog :show="toDelete !== null" @close="toDelete = null">
+    <template #title>Obriši crtež</template>
+    <p>Da li sigurno želiš da obrišeš crtež „{{ toDelete?.name }}”? Ovo ne može da se poništi.</p>
+    <div class="buttons">
+      <v-btn variant="text" @click="toDelete = null">Otkaži</v-btn>
+      <v-btn color="error" :loading="busy" @click="remove">Obriši</v-btn>
+    </div>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { RouterLink, useRoute, useRouter } from 'vue-router'
   import PictureCard from '@/components/PictureCard.vue'
-  import { useAuthStore } from '@/stores/auth'
-  import { usePicturesStore } from '@/stores/pictures'
-  import { useNotifyStore } from '@/stores/notify'
-  import { errorMessage } from '@/api/client'
-  import { pictureNameRules, type FormRef } from '@/utils/rules'
+  import Dialog from '@/components/Dialog.vue'
+  import { useAuthStore } from '@/stores/AuthStore'
+  import { usePictureStore } from '@/stores/PictureStore'
+  import { useNotifyStore } from '@/stores/NotifyStore'
+  import { pictureNameRules } from '@/utils/rules'
   import type { PictureDto } from '@/types/api'
 
-  const LIMIT = 12 // crteza po strani (API dozvoljava 1-25)
+  const LIMIT = 12 // broj crteza po strani (API dozvoljava od 1 do 25)
 
   const route = useRoute()
   const router = useRouter()
-  const auth = useAuthStore()
-  const pictures = usePicturesStore()
-  const notify = useNotifyStore()
+  const authStore = useAuthStore()
+  const pictureStore = usePictureStore()
+  const notifyStore = useNotifyStore()
 
-  // strana i autor zive u URL-u (query), pa rade Back/Forward i link moze da se podeli
-  const page = computed(() => {
-    const p = Number(route.query.page)
-    return Number.isInteger(p) && p >= 1 ? p : 1
-  })
-  const author = computed(() => (typeof route.query.author === 'string' ? route.query.author : null))
-  const pageCount = computed(() => Math.ceil(pictures.total / LIMIT))
+  const loading = ref(true)
+  const error = ref('')
 
-  const heading = computed(() => {
+  // Strana i autor su u adresi (/gallery?page=2&author=...), pa rade i Back/Forward
+  const page = computed(() => Math.max(1, Number(route.query.page) || 1)) // bez ?page= -> strana 1
+  const author = computed(() => route.query.author as string | undefined)
+  const pageCount = computed(() => Math.ceil(pictureStore.total / LIMIT))
+
+  const title = computed(() => {
     if (!author.value) return 'Galerija'
-    if (author.value === auth.userId) return 'Moja galerija'
-    const name = pictures.items[0]?.author.username
-    return name ? `Crteži korisnika ${name}` : 'Crteži autora'
+    if (author.value === authStore.userId) return 'Moja galerija'
+
+    // ime autora uzimamo iz prvog ucitanog crteza
+    const first = pictureStore.pictures[0]
+    if (loading.value || !first) return 'Crteži autora'
+    return 'Crteži korisnika ' + first.author.username
   })
 
-  async function load() {
-    if (route.name !== 'gallery') return // napustamo galeriju, ne treba ucitavati
-
+  async function loadPictures() {
+    loading.value = true
+    error.value = ''
     try {
-      const applied = await pictures.loadPage(page.value, LIMIT, author.value)
-      if (!applied) return // u medjuvremenu je trazena druga strana ili drugi autor
-
-      // trazena strana je posle poslednje (npr. ?page=100, ili posle brisanja): idi na poslednju stvarnu
-      const last = Math.max(1, Math.ceil(pictures.total / LIMIT))
-      if (page.value > last) {
-        router.replace({ query: { ...route.query, page: String(last) } })
-      }
+      await pictureStore.getPictures(page.value, LIMIT, author.value)
     } catch (e) {
-      notify.error(errorMessage(e))
+      error.value = (e as Error).message
+      notifyStore.error(error.value)
+    } finally {
+      loading.value = false
     }
   }
 
-  // ista komponenta ostaje kad se menja samo query (?page, ?author), pa ga pratimo
-  watch(() => route.query, load, { immediate: true })
+  onMounted(loadPictures)
 
-  function goToPage(p: number) {
-    router.push({ query: { ...route.query, page: String(p) } })
+  // menja samo ?page= u adresi; App.vue zbog :key ponovo napravi galeriju, a ona ucita tu stranu
+  function goToPage(newPage: number) {
+    router.push({ query: { ...route.query, page: newPage } })
   }
+
+  const busy = ref(false) // ceka se odgovor servera (dugme prikazuje "loading")
 
   // --- promena imena ---
-  const selected = ref<PictureDto | null>(null)
-  const busy = ref(false)
-  const renameOpen = ref(false)
+  const toRename = ref<PictureDto | null>(null) // crtez kome se menja ime (null = prozor je zatvoren)
   const newName = ref('')
-  const renameForm = ref<FormRef | null>(null)
+  const renameForm = ref() // v-form iz prozora (ref="renameForm")
 
-  function startRename(p: PictureDto) {
-    selected.value = p
-    newName.value = p.name
-    renameOpen.value = true
+  function startRename(picture: PictureDto) {
+    toRename.value = picture
+    newName.value = picture.name
   }
 
-  async function confirmRename() {
-    if (!selected.value) return
-    const result = await renameForm.value?.validate()
-    if (!result?.valid) return
+  async function rename() {
+    const { valid } = await renameForm.value.validate()
+    if (!valid || !toRename.value) return
 
     busy.value = true
     try {
-      await pictures.renamePicture(selected.value.picture_id, newName.value.trim())
-      notify.success('Ime je promenjeno.')
-      renameOpen.value = false
+      await pictureStore.renamePicture(toRename.value.picture_id, newName.value.trim())
+      notifyStore.success('Ime je promenjeno.')
+      toRename.value = null
     } catch (e) {
-      notify.error(errorMessage(e))
+      notifyStore.error((e as Error).message)
     } finally {
       busy.value = false
     }
   }
 
   // --- brisanje ---
-  const deleteOpen = ref(false)
+  const toDelete = ref<PictureDto | null>(null) // crtez koji se brise (null = prozor je zatvoren)
 
-  function startDelete(p: PictureDto) {
-    selected.value = p
-    deleteOpen.value = true
-  }
-
-  async function confirmDelete() {
-    if (!selected.value) return
+  async function remove() {
+    if (!toDelete.value) return
 
     busy.value = true
     try {
-      await pictures.deletePicture(selected.value.picture_id)
-      notify.success('Crtež je obrisan.')
-      deleteOpen.value = false
-      await load() // brisanje pomera ostale crteze, pa stranu ucitamo ponovo
+      await pictureStore.deletePicture(toDelete.value.picture_id)
+      notifyStore.success('Crtež je obrisan.')
+      toDelete.value = null
+
+      if (pictureStore.pictures.length === 1 && page.value > 1) {
+        goToPage(page.value - 1) // obrisan je jedini crtez na ovoj strani -> idi na prethodnu
+      } else {
+        await loadPictures() // ostali crtezi su se pomerili, pa ponovo ucitavamo stranu
+      }
     } catch (e) {
-      notify.error(errorMessage(e))
+      notifyStore.error((e as Error).message)
     } finally {
       busy.value = false
     }
@@ -176,6 +158,13 @@
     gap: 1rem;
     justify-content: center;
     margin-bottom: 1rem;
+  }
+
+  .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
   }
 
   a {

@@ -6,11 +6,11 @@
 
     <span class="spacer"></span>
 
-    <!-- vidljivost linkova zavisi od auth store-a -->
-    <template v-if="auth.isLoggedIn">
-      <span class="user">{{ auth.username }}</span>
-      <RouterLink :to="{ name: 'gallery', query: { author: auth.userId } }">My Gallery</RouterLink>
-      <button class="link" @click="logout">Logout</button>
+    <!-- sta se vidi u meniju zavisi od toga da li je korisnik prijavljen (Auth Store) -->
+    <template v-if="authStore.isLoggedIn">
+      <span class="username">{{ authStore.username }}</span>
+      <RouterLink :to="{ name: 'gallery', query: { author: authStore.userId } }">My Gallery</RouterLink>
+      <button @click="logout">Logout</button>
     </template>
     <template v-else>
       <RouterLink :to="{ name: 'login' }">Login</RouterLink>
@@ -21,16 +21,16 @@
 
 <script setup lang="ts">
   import { RouterLink, useRouter } from 'vue-router'
-  import { useAuthStore } from '@/stores/auth'
-  import { useNotifyStore } from '@/stores/notify'
+  import { useAuthStore } from '@/stores/AuthStore'
+  import { useNotifyStore } from '@/stores/NotifyStore'
 
-  const auth = useAuthStore()
-  const notify = useNotifyStore()
   const router = useRouter()
+  const authStore = useAuthStore()
+  const notifyStore = useNotifyStore()
 
   function logout() {
-    auth.logout()
-    notify.success('Odjavljen si.')
+    authStore.logout()
+    notifyStore.success('Uspešna odjava.')
     router.push({ name: 'home' })
   }
 </script>
@@ -52,7 +52,7 @@
   }
 
   a,
-  .link {
+  button {
     color: white;
     text-decoration: none;
     font: inherit;
@@ -60,11 +60,11 @@
   }
 
   a:hover,
-  .link:hover {
+  button:hover {
     text-decoration: underline;
   }
 
-  .user {
+  .username {
     color: #FF8A65;
   }
 </style>

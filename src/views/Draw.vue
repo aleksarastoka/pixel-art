@@ -1,101 +1,105 @@
 <template>
-  <h1 v-if="canvas.pictureId">{{ canvas.name }}</h1>
-  <h1 v-else>Novi crtež</h1>
-
   <p v-if="loading">Učitavanje crteža…</p>
 
-  <div v-else class="draw">
-    <ToolPanel />
+  <template v-else>
+    <!-- ime otvorenog crteza, ili "Novi crtež" -->
+    <h1>{{ canvasStore.pictureId ? canvasStore.name : 'Novi crtež' }}</h1>
+    <p v-if="canvasStore.pictureId" class="author">Autor: {{ canvasStore.author }}</p>
 
-    <div class="work">
-      <PixelCanvas />
+    <div class="draw">
+      <ToolPanel />
 
-      <!-- nov crtez: pre cuvanja mora ime -->
-      <v-form v-if="!canvas.pictureId" ref="form" class="save" @submit.prevent="save">
-        <v-text-field v-model="canvas.name" label="Ime crteža" :rules="pictureNameRules" />
-        <v-btn type="submit" color="primary" :loading="saving">Sačuvaj</v-btn>
-      </v-form>
+      <div class="work">
+        <PixelCanvas />
 
-      <!-- postojeci crtez: Save salje samo PATCH sa novim stanjem platna -->
-      <v-btn v-else color="primary" :loading="saving" @click="save">Sačuvaj izmene</v-btn>
+        <!-- postojeci crtez: Save salje samo PATCH sa novim stanjem platna -->
+        <v-btn v-if="canvasStore.pictureId" color="primary" :loading="saving" @click="saveChanges">
+          Sačuvaj izmene
+        </v-btn>
+
+        <!-- nov crtez: pre cuvanja mora da se unese ime -->
+        <v-form v-else ref="form" class="save" @submit.prevent="saveNew">
+          <v-text-field v-model="canvasStore.name" label="Ime crteža" :rules="pictureNameRules" />
+          <v-btn type="submit" color="primary" :loading="saving">Sačuvaj</v-btn>
+        </v-form>
+      </div>
     </div>
-  </div>
+  </template>
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { ref, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import ToolPanel from '@/components/ToolPanel.vue'
   import PixelCanvas from '@/components/PixelCanvas.vue'
-  import { useCanvasStore } from '@/stores/canvas'
-  import { usePicturesStore } from '@/stores/pictures'
-  import { useNotifyStore } from '@/stores/notify'
-  import { errorMessage } from '@/api/client'
-  import { pictureNameRules, type FormRef } from '@/utils/rules'
+  import { useCanvasStore } from '@/stores/CanvasStore'
+  import { usePictureStore } from '@/stores/PictureStore'
+  import { useNotifyStore } from '@/stores/NotifyStore'
+  import { pictureNameRules } from '@/utils/rules'
 
   const route = useRoute()
   const router = useRouter()
-  const canvas = useCanvasStore()
-  const pictures = usePicturesStore()
-  const notify = useNotifyStore()
+  const canvasStore = useCanvasStore()
+  const pictureStore = usePictureStore()
+  const notifyStore = useNotifyStore()
 
-  const form = ref<FormRef | null>(null)
-  const loading = ref(false)
+  const form = ref() // v-form iz template-a (ref="form")
+  const loading = ref(true)
   const saving = ref(false)
 
-  // redni broj poslednjeg ucitavanja: ako se ruta promeni dok cekamo, stari odgovor se odbacuje
-  let lastRequest = 0
+  // /draw/:id -> ucitaj crtez sa servera, /draw -> nov crtez
+  async function loadPicture() {
+    const id = route.params.id as string | undefined
 
-  async function load(id: string | undefined) {
-    const current = ++lastRequest
-
-    // /draw: nov crtez; ako je u store-u ostao otvoren postojeci, krecemo od praznog platna
     if (!id) {
-      if (canvas.pictureId) canvas.reset()
+      // Ako je na platnu ostao sacuvan crtez, nov crtez krece od praznog platna.
+      // Nesacuvan nov crtez ostaje, da se ne izgubi kad se ode na drugu stranicu.
+      if (canvasStore.pictureId) {
+        canvasStore.reset()
+      }
       loading.value = false
       return
     }
 
-    loading.value = true
     try {
-      const picture = await pictures.getPicture(id)
-      if (current !== lastRequest) return // u medjuvremenu je otvoren drugi crtez
-      canvas.loadFromApi(picture)
+      const picture = await pictureStore.getPicture(id)
+      canvasStore.loadPicture(picture)
     } catch (e) {
-      if (current !== lastRequest) return
-      notify.error(errorMessage(e))
-      router.replace({ name: 'draw' })
+      notifyStore.error((e as Error).message)
+      router.replace({ name: 'draw' }) // crtez nije ucitan -> prazno platno za nov crtez
     } finally {
-      if (current === lastRequest) loading.value = false
+      loading.value = false
     }
   }
 
-  // Ista komponenta se koristi za /draw i /draw/:id, pa se ne pravi ponovo kad se menja samo id.
-  // Zato pratimo id iz rute; immediate: true = pokreni i odmah, pri prvom otvaranju.
-  watch(
-    () => route.params.id,
-    id => load(typeof id === 'string' ? id : undefined),
-    { immediate: true },
-  )
+  onMounted(loadPicture)
 
-  async function save() {
+  // Save za nov crtez: POST, a server vraca id novog crteza
+  async function saveNew() {
+    const { valid } = await form.value.validate() // ime ne sme biti prazno
+    if (!valid) return
+
     saving.value = true
     try {
-      if (canvas.pictureId) {
-        await pictures.savePictureData(canvas.pictureId, canvas.toApi())
-        notify.success('Izmene su sačuvane.')
-      } else {
-        const result = await form.value?.validate()
-        if (!result?.valid) return
-
-        const id = await pictures.createPicture(canvas.name.trim(), canvas.toApi())
-        notify.success('Crtež je sačuvan.')
-        // POST vrati id -> otvori /draw/:id -> watch ucita crtez; sledeci Save je PATCH
-        // replace, da Back ne vrati na prazan /draw
-        router.replace({ name: 'draw-edit', params: { id } })
-      }
+      const id = await pictureStore.createPicture(canvasStore.name.trim(), canvasStore.pixels)
+      notifyStore.success('Crtež je sačuvan.')
+      // otvaramo sacuvan crtez (/draw/:id), pa sledeci Save salje PATCH
+      router.replace({ name: 'draw-edit', params: { id } })
     } catch (e) {
-      notify.error(errorMessage(e))
+      notifyStore.error((e as Error).message)
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // Save za postojeci crtez: PATCH sa novim stanjem platna (server dozvoljava samo autoru)
+  async function saveChanges() {
+    saving.value = true
+    try {
+      await pictureStore.savePicture(route.params.id as string, canvasStore.pixels)
+      notifyStore.success('Izmene su sačuvane.')
+    } catch (e) {
+      notifyStore.error((e as Error).message)
     } finally {
       saving.value = false
     }
@@ -103,12 +107,20 @@
 </script>
 
 <style scoped>
+  h1 {
+    margin-bottom: 0;
+  }
+
+  .author {
+    color: #FF8A65;
+  }
 
   .draw {
     display: flex;
     flex-wrap: wrap;
     gap: 2rem;
     align-items: flex-start;
+    margin-top: 1rem;
   }
 
   .work {
@@ -122,5 +134,4 @@
     gap: 1rem;
     align-items: flex-start;
   }
-
 </style>

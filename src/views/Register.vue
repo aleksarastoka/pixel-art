@@ -1,10 +1,10 @@
 <template>
   <h1>Register</h1>
 
-  <v-form ref="form" class="form" @submit.prevent="submit">
+  <v-form ref="form" class="form" @submit.prevent="register">
     <v-text-field v-model="username" label="Korisničko ime" :rules="usernameRules" />
     <v-text-field v-model="password" label="Lozinka" type="password" :rules="passwordRules" />
-    <v-text-field v-model="confirm" label="Ponovi lozinku" type="password" :rules="confirmRules" />
+    <v-text-field v-model="confirmPassword" label="Ponovi lozinku" type="password" :rules="confirmRules" />
     <v-btn type="submit" color="primary" block :loading="loading">Napravi nalog</v-btn>
   </v-form>
 
@@ -14,38 +14,38 @@
 <script setup lang="ts">
   import { ref } from 'vue'
   import { RouterLink, useRouter } from 'vue-router'
-  import { useAuthStore } from '@/stores/auth'
-  import { useNotifyStore } from '@/stores/notify'
-  import { errorMessage } from '@/api/client'
-  import { usernameRules, passwordRules, type FormRef } from '@/utils/rules'
+  import { useAuthStore } from '@/stores/AuthStore'
+  import { useNotifyStore } from '@/stores/NotifyStore'
+  import { usernameRules, passwordRules } from '@/utils/rules'
 
-  const auth = useAuthStore()
-  const notify = useNotifyStore()
   const router = useRouter()
+  const authStore = useAuthStore()
+  const notifyStore = useNotifyStore()
 
-  const form = ref<FormRef | null>(null)
+  const form = ref() // v-form iz template-a (ref="form")
   const username = ref('')
   const password = ref('')
-  const confirm = ref('')
+  const confirmPassword = ref('')
   const loading = ref(false)
 
-  // pravilo poredi ponovljenu lozinku sa poljem password
+  // ponovljena lozinka mora biti ista kao lozinka
   const confirmRules = [
     (v: string) => !!v || 'Ponovi lozinku',
     (v: string) => v === password.value || 'Lozinke se ne poklapaju',
   ]
 
-  async function submit() {
-    const result = await form.value?.validate()
-    if (!result?.valid) return
+  async function register() {
+    // validate() ponovo proverava sva polja, pa i ponovljenu lozinku ako je lozinka u medjuvremenu promenjena
+    const { valid } = await form.value.validate()
+    if (!valid) return
 
     loading.value = true
     try {
-      await auth.register(username.value, password.value)
-      notify.success('Nalog je napravljen. Sada se prijavi.')
+      await authStore.register(username.value, password.value)
+      notifyStore.success('Nalog je napravljen. Sada se prijavi.')
       router.push({ name: 'login' })
     } catch (e) {
-      notify.error(errorMessage(e))
+      notifyStore.error((e as Error).message)
     } finally {
       loading.value = false
     }

@@ -1,31 +1,26 @@
 <template>
   <aside class="panel">
     <h3>Alati</h3>
-    <button
-      :class="{ active: store.tool === 'pencil' }"
-      @click="store.tool = 'pencil'"
-    >
+    <button :class="{ active: canvasStore.tool === 'pencil' }" @click="canvasStore.tool = 'pencil'">
       Olovka
     </button>
-    <button
-      :class="{ active: store.tool === 'eraser' }"
-      @click="store.tool = 'eraser'"
-    >
+    <button :class="{ active: canvasStore.tool === 'eraser' }" @click="canvasStore.tool = 'eraser'">
       Gumica
     </button>
 
     <h3><label for="color">Boja</label></h3>
-    <input id="color" type="color" v-model="store.color" />
-    <span class="hex">{{ store.color }}</span>
+    <input id="color" type="color" v-model="canvasStore.color" />
+    <span class="hint">{{ canvasStore.color }}</span>
 
     <h3><label for="size">Veličina</label></h3>
-    <!-- @change, a ne v-model: dok kucas "20", na "2" bi se platno smanjilo i izgubio bi crtez -->
+    <!-- @change, a ne v-model: velicina se menja tek kad se unos potvrdi (Enter ili klik van polja).
+         Sa v-model bi se, dok kucas "20", platno prvo smanjilo na 2x2 i obrisalo crtez. -->
     <input
       id="size"
       type="number"
       :min="MIN_SIZE"
       :max="MAX_SIZE"
-      :value="store.size"
+      :value="canvasStore.size"
       @change="changeSize"
     />
     <span class="hint">od {{ MIN_SIZE }} do {{ MAX_SIZE }}</span>
@@ -33,21 +28,21 @@
 </template>
 
 <script setup lang="ts">
-  import { useCanvasStore, MIN_SIZE, MAX_SIZE } from '@/stores/canvas'
+  import { useCanvasStore, MIN_SIZE, MAX_SIZE } from '@/stores/CanvasStore'
 
-  const store = useCanvasStore()
+  const canvasStore = useCanvasStore()
 
   function changeSize(event: Event) {
     const input = event.target as HTMLInputElement
-    // valueAsNumber je NaN kad je polje prazno; tada ne diramo platno
-    // (Number('') bi dao 0, sto bi platno smanjilo na 1x1 i obrisalo crtez)
-    if (!Number.isNaN(input.valueAsNumber)) store.resize(input.valueAsNumber)
-    input.value = String(store.size) // npr. upisano 50 -> prikazi stvarnih 24
+    // prazno polje (ili nesto sto nije broj) ne menja velicinu
+    if (input.value !== '') {
+      canvasStore.resize(Number(input.value))
+    }
+    input.value = String(canvasStore.size) // npr. upisano 50 -> u polju pise stvarna velicina 24
   }
 </script>
 
 <style scoped>
-
   .panel {
     display: flex;
     flex-direction: column;
@@ -94,9 +89,7 @@
     border-radius: 5px;
   }
 
-  .hex,
   .hint {
     font-family: monospace;
   }
-
 </style>

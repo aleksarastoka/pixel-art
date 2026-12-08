@@ -1,29 +1,33 @@
 <template>
-  <!-- minijatura: CSS grid sa n x n celija, popunjava se red po red -->
-  <div class="thumb" :style="{ gridTemplateColumns: `repeat(${rows.length}, 1fr)`, gridTemplateRows: `repeat(${rows.length}, 1fr)` }">
-    <template v-for="(row, r) in rows" :key="r">
-      <div v-for="(cellColor, c) in row" :key="c" :style="{ backgroundColor: cellColor }"></div>
-    </template>
+  <!-- minijatura crteza: isti raspored kao na platnu (kolona po kolona) -->
+  <div class="thumb">
+    <div class="column" v-for="(column, x) in pixels" :key="x">
+      <div class="pixel" v-for="(color, y) in column" :key="y" :style="{ backgroundColor: color }"></div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
-  import { transpose } from '@/stores/canvas'
-
-  const props = defineProps<{
-    data: string[][] // picture_data sa servera, po kolonama
+  defineProps<{
+    pixels: string[][] // picture_data sa servera
   }>()
-
-  // isto kao za platno: kolone -> redovi
-  const rows = computed(() => transpose(props.data))
 </script>
 
 <style scoped>
   .thumb {
-    display: grid;
+    display: flex;
     width: 120px;
     height: 120px;
     border: solid 1px #FFCCBC;
+  }
+
+  .column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pixel {
+    flex: 1;
   }
 </style>

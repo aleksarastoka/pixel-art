@@ -1,15 +1,4 @@
-// Tipovi iz API dokumentacije (PDF KT2)
-
-export type ErrorCode =
-  | 'DUPLICATE_USERNAME'
-  | 'BAD_PICTURE_DATA'
-  | 'LOGGED_IN'
-  | 'INCORRECT_CREDENTIALS'
-  | 'INVALID_DATA'
-  | 'NO_SUCH_ENTITY'
-  | 'NOT_YOURS'
-  | 'NOT_AUTHENTICATED'
-  | 'INTERNAL_ERROR'
+// Tipovi odgovora servera, prepisani iz API dokumentacije (PDF KT2)
 
 export interface LoginRes {
   failed: false
@@ -18,29 +7,16 @@ export interface LoginRes {
   username: string
 }
 
-export interface UserCreationRes {
-  failed: false
-  user_id: string
-}
-
-export interface BasePictureDto {
-  name: string
-  picture_data: string[][]
-}
-
-export interface PictureDto extends BasePictureDto {
+export interface PictureDto {
   picture_id: string
+  name: string
+  picture_data: string[][] // picture_data[x][y] = boja piksela u koloni x i redu y
   author: {
     user_id: string
     username: string
   }
   created_at: string
   updated_at: string
-}
-
-export interface NewPictureRes {
-  failed: false
-  picture_id: string
 }
 
 export interface PictureListingPage {
@@ -53,10 +29,7 @@ export interface GetPictureRes {
   picture: PictureDto
 }
 
-export interface UpdatePictureRes {
+export interface NewPictureRes {
   failed: false
-}
-
-export interface DeletePictureRes {
-  failed: false
+  picture_id: string
 }

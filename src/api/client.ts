@@ -1,78 +1,57 @@
-import type { ErrorCode } from '@/types/api'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/AuthStore'
 
-// Jedno mesto za adresu backenda (vrednost iz .env, a ako je nema, referentni server)
-export const BASE_URL: string = import.meta.env.VITE_API_URL ?? 'https://pixeldraw.cituljko.pp.ua/api'
+// Adresa backenda je u .env fajlu (VITE_API_URL)
+const API_URL = import.meta.env.VITE_API_URL
 
-// NETWORK_ERROR nije kod sa servera: koristimo ga kad server uopste ne odgovori
-type ClientErrorCode = ErrorCode | 'NETWORK_ERROR'
-
-export class ApiError extends Error {
-  code: ClientErrorCode
-  extra?: unknown
-
-  constructor(code: ClientErrorCode, extra?: unknown) {
-    super(code)
-    this.code = code
-    this.extra = extra
-  }
-}
-
-const messages: Record<ClientErrorCode, string> = {
+// Poruka za korisnika za svaki kod greske iz API dokumentacije
+const errorMessages: Record<string, string> = {
   DUPLICATE_USERNAME: 'Korisničko ime je zauzeto.',
   BAD_PICTURE_DATA: 'Crtež nije u ispravnom formatu.',
-  LOGGED_IN: 'Već si prijavljen.',
+  LOGGED_IN: 'Korisnik je već prijavljen.',
   INCORRECT_CREDENTIALS: 'Pogrešno korisničko ime ili lozinka.',
   INVALID_DATA: 'Podaci nisu ispravni.',
   NO_SUCH_ENTITY: 'Crtež ne postoji.',
-  NOT_YOURS: 'Ovo nije tvoj crtež.',
-  NOT_AUTHENTICATED: 'Moraš biti prijavljen.',
+  NOT_YOURS: 'Ovo nije tvoj crtež, pa ne možeš da ga menjaš.',
+  NOT_AUTHENTICATED: 'Za ovo moraš da se prijaviš.',
   INTERNAL_ERROR: 'Greška na serveru. Pokušaj ponovo.',
-  NETWORK_ERROR: 'Server nije dostupan. Proveri internet vezu.',
 }
 
-// Poruka za korisnika na osnovu greske koju je bacio apiFetch
-export function errorMessage(e: unknown): string {
-  if (e instanceof ApiError) return messages[e.code]
-  return 'Nešto nije u redu.'
-}
-
-interface ApiOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
-  body?: unknown
-  auth?: boolean // false za /auth/login i /auth/register: oni odbijaju zahtev sa tokenom (LOGGED_IN)
-}
-
-// Svi zahtevi ka backendu idu kroz ovu funkciju
-export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true } = options
+// Svi zahtevi ka backendu idu kroz ovu funkciju (fetch kao u TaskStore-u iz vezbe 7).
+// Vraca odgovor servera, a ako server javi gresku, baca Error sa porukom za korisnika.
+export async function api(path: string, method = 'GET', body?: object) {
   const authStore = useAuthStore()
 
-  const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (auth && authStore.token) headers['Authorization'] = `Bearer ${authStore.token}`
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
 
-  let res: Response
+  // Token (JWT) saljemo uz svaki zahtev, osim uz login i register:
+  // oni odbijaju zahtev koji vec ima token (greska LOGGED_IN)
+  if (authStore.token && !path.startsWith('/auth')) {
+    headers['Authorization'] = `Bearer ${authStore.token}`
+  }
+
+  let data
   try {
-    res = await fetch(BASE_URL + path, {
+    const res = await fetch(API_URL + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: JSON.stringify(body),
     })
+    data = await res.json()
   } catch {
-    // fetch baca gresku samo kad pukne mreza, ne na 4xx/5xx
-    throw new ApiError('NETWORK_ERROR')
+    // ovde se stize samo kad server uopste ne odgovori (nema interneta, server ne radi...)
+    throw new Error('Server nije dostupan. Pokušaj ponovo.')
   }
 
-  const data = await res.json().catch(() => null)
-
-  // Greska nikad nije 2xx i uvek ima failed: true i code
-  if (!res.ok || !data || data.failed) {
-    const code: ErrorCode = data?.code ?? 'INTERNAL_ERROR'
-    // token je istekao ili nije vazeci: odjavi korisnika
-    if (code === 'NOT_AUTHENTICATED' && authStore.token) authStore.logout()
-    throw new ApiError(code, data?.extra)
+  // Kad zahtev ne uspe, server vraca { failed: true, code: 'KOD_GRESKE' }
+  if (data.failed) {
+    // token je istekao ili nije ispravan: odjavi korisnika, da bi mogao ponovo da se prijavi
+    if (data.code === 'NOT_AUTHENTICATED') {
+      authStore.logout()
+    }
+    throw new Error(errorMessages[data.code] ?? 'Nešto nije u redu.')
   }
 
-  return data as T
+  return data
 }

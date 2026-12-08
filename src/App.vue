@@ -1,21 +1,24 @@
 <template>
   <Navbar />
+
   <div class="content">
-    <RouterView />
+    <!-- :key je cela adresa: kad se ona promeni (npr. /gallery?page=2 ili /draw/:id),
+         stranica se napravi iznova i u onMounted ponovo ucita svoje podatke -->
+    <RouterView :key="$route.fullPath" />
   </div>
 
-  <!-- jedno mesto za sva obavestenja (uspeh / greska) -->
-  <v-snackbar v-model="notify.show" :color="notify.color" :timeout="3000" location="bottom">
-    {{ notify.text }}
+  <!-- jedno mesto za sva obavestenja o uspehu ili gresci (Notify Store) -->
+  <v-snackbar v-model="notifyStore.show" :color="notifyStore.color" :timeout="3000">
+    {{ notifyStore.text }}
   </v-snackbar>
 </template>
 
 <script setup lang="ts"> // setup funkcija -> sve ovde definisano je automatski vidljivo u komponenti
   import { RouterView } from 'vue-router'
   import Navbar from '@/components/Navbar.vue'
-  import { useNotifyStore } from '@/stores/notify'
+  import { useNotifyStore } from '@/stores/NotifyStore'
 
-  const notify = useNotifyStore()
+  const notifyStore = useNotifyStore()
 </script>
 
 <style>

@@ -1,13 +1,14 @@
 <template>
-  <div class="canvas" @mouseleave="stop">
-    <div class="row" v-for="(row, r) in store.pixels" :key="r">
+  <!-- platno se crta kolona po kolona, jer su pikseli u store-u kao u API-ju: pixels[x][y] -->
+  <div class="canvas" @mouseup="stop" @mouseleave="stop">
+    <div class="column" v-for="(column, x) in canvasStore.pixels" :key="x">
       <div
         class="pixel"
-        v-for="(pixelColor, c) in row"
-        :key="c"
-        :style="{ backgroundColor: pixelColor, width: cellSize, height: cellSize }"
-        @mousedown.left="start(r, c)"
-        @mouseenter="move($event, r, c)"
+        v-for="(pixelColor, y) in column"
+        :key="y"
+        :style="{ backgroundColor: pixelColor, width: pixelSize, height: pixelSize }"
+        @mousedown.left="start(x, y)"
+        @mouseenter="move(x, y)"
       ></div>
     </div>
   </div>
@@ -15,56 +16,50 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { useCanvasStore } from '@/stores/canvas'
+  import { useCanvasStore } from '@/stores/CanvasStore'
 
-  const store = useCanvasStore()
+  const canvasStore = useCanvasStore()
 
-  // platno je uvek oko 384px: sto je manja mreza, to je veci piksel
-  const cellSize = computed(() => `${Math.floor(384 / store.size)}px`)
+  // platno je uvek oko 384px: sto je manje piksela, to je svaki piksel veci
+  const pixelSize = computed(() => Math.floor(384 / canvasStore.size) + 'px')
 
-  let last: { r: number, c: number } | null = null
+  // poslednji obojeni piksel dok je levi taster pritisnut (null = trenutno ne crtamo)
+  let last: { x: number, y: number } | null = null
 
-  const start = (r: number, c: number) => {
-    store.paint(r, c)
-    last = { r, c }
+  // pritisak levog tastera boji piksel i pocinje crtanje
+  function start(x: number, y: number) {
+    canvasStore.paint(x, y)
+    last = { x, y }
   }
 
-  const move = (event: MouseEvent, r: number, c: number) => {
-    if (event.buttons !== 1) {
-      last = null
-      return
-    }
+  // mis je presao na drugi piksel: ako crtamo, bojimo liniju od poslednjeg piksela do ovog
+  function move(x: number, y: number) {
     if (last) {
-      store.paintLine(last.r, last.c, r, c)
-    } else {
-      store.paint(r, c)
+      canvasStore.paintLine(last.x, last.y, x, y)
+      last = { x, y }
     }
-    last = { r, c }
   }
 
-  const stop = () => {
+  // taster je pusten ili je mis izasao sa platna: crtanje je gotovo
+  function stop() {
     last = null
   }
 </script>
 
 <style scoped>
-
   .canvas {
     display: flex;
-    flex-direction: column;
     border: solid 2px #FFCCBC;
     user-select: none;
     cursor: crosshair;
   }
 
-  .row {
-    display: flex;         
+  .column {
+    display: flex;
+    flex-direction: column;
   }
 
   .pixel {
-    width: 16px;
-    height: 16px;
-    border: solid 1px #e0e0e0; 
+    border: solid 1px #e0e0e0;
   }
-
 </style>
