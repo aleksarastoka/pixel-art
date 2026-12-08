@@ -5,7 +5,7 @@
         class="pixel"
         v-for="(pixelColor, c) in row"
         :key="c"
-        :style="{ backgroundColor: pixelColor }"
+        :style="{ backgroundColor: pixelColor, width: cellSize, height: cellSize }"
         @mousedown.left="start(r, c)"
         @mouseenter="move($event, r, c)"
       ></div>
@@ -14,9 +14,13 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import { useCanvasStore } from '@/stores/canvas'
 
   const store = useCanvasStore()
+
+  // platno je uvek oko 384px: sto je manja mreza, to je veci piksel
+  const cellSize = computed(() => `${Math.floor(384 / store.size)}px`)
 
   let last: { r: number, c: number } | null = null
 

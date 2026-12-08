@@ -1,1 +1,1 @@
-export type Tool = 'pencil'
+export type Tool = 'pencil' | 'eraser'
