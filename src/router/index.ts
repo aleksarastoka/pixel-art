@@ -3,7 +3,6 @@ import Home from '@/views/Home.vue'
 import Login from '@/views/Login.vue'
 import Register from '@/views/Register.vue'
 import Gallery from '@/views/Gallery.vue'
-import Picture from '@/views/Picture.vue'
 import Draw from '@/views/Draw.vue'
 import NotFound from '@/views/NotFound.vue'
 
@@ -13,9 +12,9 @@ const router = createRouter({
     { path: '/', name: 'home', component: Home },
     { path: '/login', name: 'login', component: Login },
     { path: '/register', name: 'register', component: Register },
-    { path: '/gallery', name: 'gallery', component: Gallery },
-    { path: '/gallery/:id', name: 'picture', component: Picture },
-    { path: '/draw', name: 'draw', component: Draw },
+    { path: '/gallery', name: 'gallery', component: Gallery }, // query: ?page=&author=
+    { path: '/draw', name: 'draw', component: Draw }, // nov crtez
+    { path: '/draw/:id', name: 'draw-edit', component: Draw }, // postojeci crtez
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound },
   ],
 })
