@@ -22,20 +22,18 @@
   const authStore = useAuthStore()
   const notifyStore = useNotifyStore()
 
-  const form = ref() // v-form iz template-a (ref="form")
+  const form = ref()
   const username = ref('')
   const password = ref('')
   const confirmPassword = ref('')
   const loading = ref(false)
 
-  // ponovljena lozinka mora biti ista kao lozinka
   const confirmRules = [
     (v: string) => !!v || 'Ponovi lozinku',
     (v: string) => v === password.value || 'Lozinke se ne poklapaju',
   ]
 
   async function register() {
-    // validate() ponovo proverava sva polja, pa i ponovljenu lozinku ako je lozinka u medjuvremenu promenjena
     const { valid } = await form.value.validate()
     if (!valid) return
 

@@ -1,5 +1,4 @@
 <template>
-  <!-- platno se crta kolona po kolona, jer su pikseli u store-u kao u API-ju: pixels[x][y] -->
   <div class="canvas" @mouseup="stop" @mouseleave="stop">
     <div class="column" v-for="(column, x) in canvasStore.pixels" :key="x">
       <div
@@ -20,19 +19,15 @@
 
   const canvasStore = useCanvasStore()
 
-  // platno je uvek oko 384px: sto je manje piksela, to je svaki piksel veci
   const pixelSize = computed(() => Math.floor(384 / canvasStore.size) + 'px')
 
-  // poslednji obojeni piksel dok je levi taster pritisnut (null = trenutno ne crtamo)
   let last: { x: number, y: number } | null = null
 
-  // pritisak levog tastera boji piksel i pocinje crtanje
   function start(x: number, y: number) {
     canvasStore.paint(x, y)
     last = { x, y }
   }
 
-  // mis je presao na drugi piksel: ako crtamo, bojimo liniju od poslednjeg piksela do ovog
   function move(x: number, y: number) {
     if (last) {
       canvasStore.paintLine(last.x, last.y, x, y)
@@ -40,7 +35,6 @@
     }
   }
 
-  // taster je pusten ili je mis izasao sa platna: crtanje je gotovo
   function stop() {
     last = null
   }

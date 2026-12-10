@@ -12,9 +12,9 @@ const router = createRouter({
     { path: '/', name: 'home', component: Home },
     { path: '/login', name: 'login', component: Login },
     { path: '/register', name: 'register', component: Register },
-    { path: '/gallery', name: 'gallery', component: Gallery }, // query: ?page=&author=
-    { path: '/draw', name: 'draw', component: Draw }, // nov crtez
-    { path: '/draw/:id', name: 'draw-edit', component: Draw }, // postojeci crtez
+    { path: '/gallery', name: 'gallery', component: Gallery },
+    { path: '/draw', name: 'draw', component: Draw },
+    { path: '/draw/:id', name: 'draw-edit', component: Draw },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound },
   ],
 })

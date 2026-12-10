@@ -2,8 +2,6 @@ import { defineStore } from 'pinia'
 import { api } from '@/api/client'
 import type { LoginRes } from '@/types/api'
 
-// Prijavljeni korisnik. Token i podaci o korisniku cuvaju se i u localStorage-u,
-// pa korisnik ostaje prijavljen i posle osvezavanja stranice (F5).
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('token'),
@@ -34,7 +32,6 @@ export const useAuthStore = defineStore('auth', {
       await api('/auth/register', 'POST', { username, password })
     },
 
-    // Backend nema rutu za odjavu: dovoljno je da zaboravimo token
     logout() {
       this.token = null
       this.userId = null

@@ -1,5 +1,3 @@
-// Tipovi odgovora servera, prepisani iz API dokumentacije (PDF KT2)
-
 export interface LoginRes {
   failed: false
   token: string
@@ -10,7 +8,7 @@ export interface LoginRes {
 export interface PictureDto {
   picture_id: string
   name: string
-  picture_data: string[][] // picture_data[x][y] = boja piksela u koloni x i redu y
+  picture_data: string[][]
   author: {
     user_id: string
     username: string

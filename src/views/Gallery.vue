@@ -18,7 +18,6 @@
 
   <v-pagination v-if="pageCount > 1" :model-value="page" :length="pageCount" @update:model-value="goToPage" />
 
-  <!-- promena imena -->
   <Dialog :show="toRename !== null" @close="toRename = null">
     <template #title>Promeni ime</template>
     <v-form ref="renameForm" @submit.prevent="rename">
@@ -30,7 +29,6 @@
     </v-form>
   </Dialog>
 
-  <!-- brisanje je destruktivna akcija, pa korisnik mora da ga potvrdi -->
   <Dialog :show="toDelete !== null" @close="toDelete = null">
     <template #title>Obriši crtež</template>
     <p>Da li sigurno želiš da obrišeš crtež „{{ toDelete?.name }}”? Ovo ne može da se poništi.</p>
@@ -52,7 +50,7 @@
   import { pictureNameRules } from '@/utils/rules'
   import type { PictureDto } from '@/types/api'
 
-  const LIMIT = 12 // broj crteza po strani (API dozvoljava od 1 do 25)
+  const LIMIT = 12
 
   const route = useRoute()
   const router = useRouter()
@@ -63,8 +61,7 @@
   const loading = ref(true)
   const error = ref('')
 
-  // Strana i autor su u adresi (/gallery?page=2&author=...), pa rade i Back/Forward
-  const page = computed(() => Math.max(1, Number(route.query.page) || 1)) // bez ?page= -> strana 1
+  const page = computed(() => Math.max(1, Number(route.query.page) || 1))
   const author = computed(() => route.query.author as string | undefined)
   const pageCount = computed(() => Math.ceil(pictureStore.total / LIMIT))
 
@@ -72,7 +69,6 @@
     if (!author.value) return 'Galerija'
     if (author.value === authStore.userId) return 'Moja galerija'
 
-    // ime autora uzimamo iz prvog ucitanog crteza
     const first = pictureStore.pictures[0]
     if (loading.value || !first) return 'Crteži autora'
     return 'Crteži korisnika ' + first.author.username
@@ -93,17 +89,15 @@
 
   onMounted(loadPictures)
 
-  // menja samo ?page= u adresi; App.vue zbog :key ponovo napravi galeriju, a ona ucita tu stranu
   function goToPage(newPage: number) {
     router.push({ query: { ...route.query, page: newPage } })
   }
 
-  const busy = ref(false) // ceka se odgovor servera (dugme prikazuje "loading")
+  const busy = ref(false)
 
-  // --- promena imena ---
-  const toRename = ref<PictureDto | null>(null) // crtez kome se menja ime (null = prozor je zatvoren)
+  const toRename = ref<PictureDto | null>(null)
   const newName = ref('')
-  const renameForm = ref() // v-form iz prozora (ref="renameForm")
+  const renameForm = ref()
 
   function startRename(picture: PictureDto) {
     toRename.value = picture
@@ -126,8 +120,7 @@
     }
   }
 
-  // --- brisanje ---
-  const toDelete = ref<PictureDto | null>(null) // crtez koji se brise (null = prozor je zatvoren)
+  const toDelete = ref<PictureDto | null>(null)
 
   async function remove() {
     if (!toDelete.value) return
@@ -139,9 +132,9 @@
       toDelete.value = null
 
       if (pictureStore.pictures.length === 1 && page.value > 1) {
-        goToPage(page.value - 1) // obrisan je jedini crtez na ovoj strani -> idi na prethodnu
+        goToPage(page.value - 1)
       } else {
-        await loadPictures() // ostali crtezi su se pomerili, pa ponovo ucitavamo stranu
+        await loadPictures()
       }
     } catch (e) {
       notifyStore.error((e as Error).message)

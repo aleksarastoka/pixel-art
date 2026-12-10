@@ -16,10 +16,10 @@ const vuetify = createVuetify({
   theme: { defaultTheme: 'dark' },
 })
 
-const app = createApp(App) // napravi aplikaciju, App.vue joj je koren
+const app = createApp(App)
 
-app.use(createPinia()) // ukljuci plugine
+app.use(createPinia())
 app.use(router)
 app.use(vuetify)
 
-app.mount('#app') // iscrtaj je u <div id="app">
+app.mount('#app')

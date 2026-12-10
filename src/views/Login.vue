@@ -21,13 +21,12 @@
   const authStore = useAuthStore()
   const notifyStore = useNotifyStore()
 
-  const form = ref() // v-form iz template-a (ref="form")
+  const form = ref()
   const username = ref('')
   const password = ref('')
   const loading = ref(false)
 
   async function login() {
-    // proveri sva polja; ako nesto ne valja, Vuetify ispod polja ispise gresku
     const { valid } = await form.value.validate()
     if (!valid) return
 

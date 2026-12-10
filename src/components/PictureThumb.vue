@@ -1,5 +1,4 @@
 <template>
-  <!-- minijatura crteza: isti raspored kao na platnu (kolona po kolona) -->
   <div class="thumb">
     <div class="column" v-for="(column, x) in pixels" :key="x">
       <div class="pixel" v-for="(color, y) in column" :key="y" :style="{ backgroundColor: color }"></div>
@@ -9,7 +8,7 @@
 
 <script setup lang="ts">
   defineProps<{
-    pixels: string[][] // picture_data sa servera
+    pixels: string[][]
   }>()
 </script>
 

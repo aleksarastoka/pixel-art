@@ -1,6 +1,4 @@
 <template>
-  <!-- Prozor preko cele stranice, napravljen po Dialog komponenti iz vezbe 8:
-       Teleport ga iscrtava direktno u <body>, a sadrzaj (naslov, tekst, dugmad) dobija kroz slotove -->
   <Teleport to="body">
     <div v-if="show" class="background" @click.self="emit('close')">
       <div class="modal">
@@ -16,7 +14,6 @@
     show: boolean
   }>()
 
-  // klik na tamnu pozadinu oko prozora javlja roditelju da zatvori prozor
   const emit = defineEmits<{
     close: []
   }>()

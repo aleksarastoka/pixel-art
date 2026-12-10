@@ -1,6 +1,3 @@
-// Pravila za proveru polja u Vuetify formama (kao taskRules u vezbi 7):
-// pravilo vraca true kad je vrednost ispravna, a u suprotnom poruku o gresci.
-
 export const usernameRules = [
   (v: string) => !!v || 'Korisničko ime je obavezno',
   (v: string) => (v.length >= 2 && v.length <= 32) || 'Korisničko ime mora imati od 2 do 32 karaktera',

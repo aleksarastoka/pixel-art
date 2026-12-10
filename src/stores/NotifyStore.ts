@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia'
 
-// Obavestenje o uspehu ili gresci akcije; prikazuje ga v-snackbar u App.vue
 export const useNotifyStore = defineStore('notify', {
   state: () => ({
     show: false,
     text: '',
-    color: 'success', // 'success' (zeleno) ili 'error' (crveno)
+    color: 'success',
   }),
 
   actions: {

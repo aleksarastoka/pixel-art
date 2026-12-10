@@ -1,9 +1,7 @@
 import { useAuthStore } from '@/stores/AuthStore'
 
-// Adresa backenda je u .env fajlu (VITE_API_URL)
 const API_URL = import.meta.env.VITE_API_URL
 
-// Poruka za korisnika za svaki kod greske iz API dokumentacije
 const errorMessages: Record<string, string> = {
   DUPLICATE_USERNAME: 'Korisničko ime je zauzeto.',
   BAD_PICTURE_DATA: 'Crtež nije u ispravnom formatu.',
@@ -16,8 +14,6 @@ const errorMessages: Record<string, string> = {
   INTERNAL_ERROR: 'Greška na serveru. Pokušaj ponovo.',
 }
 
-// Svi zahtevi ka backendu idu kroz ovu funkciju (fetch kao u TaskStore-u iz vezbe 7).
-// Vraca odgovor servera, a ako server javi gresku, baca Error sa porukom za korisnika.
 export async function api(path: string, method = 'GET', body?: object) {
   const authStore = useAuthStore()
 
@@ -25,8 +21,6 @@ export async function api(path: string, method = 'GET', body?: object) {
     'Content-Type': 'application/json',
   }
 
-  // Token (JWT) saljemo uz svaki zahtev, osim uz login i register:
-  // oni odbijaju zahtev koji vec ima token (greska LOGGED_IN)
   if (authStore.token && !path.startsWith('/auth')) {
     headers['Authorization'] = `Bearer ${authStore.token}`
   }
@@ -40,13 +34,10 @@ export async function api(path: string, method = 'GET', body?: object) {
     })
     data = await res.json()
   } catch {
-    // ovde se stize samo kad server uopste ne odgovori (nema interneta, server ne radi...)
     throw new Error('Server nije dostupan. Pokušaj ponovo.')
   }
 
-  // Kad zahtev ne uspe, server vraca { failed: true, code: 'KOD_GRESKE' }
   if (data.failed) {
-    // token je istekao ili nije ispravan: odjavi korisnika, da bi mogao ponovo da se prijavi
     if (data.code === 'NOT_AUTHENTICATED') {
       authStore.logout()
     }

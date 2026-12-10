@@ -13,8 +13,6 @@
     <span class="hint">{{ canvasStore.color }}</span>
 
     <h3><label for="size">Veličina</label></h3>
-    <!-- @change, a ne v-model: velicina se menja tek kad se unos potvrdi (Enter ili klik van polja).
-         Sa v-model bi se, dok kucas "20", platno prvo smanjilo na 2x2 i obrisalo crtez. -->
     <input
       id="size"
       type="number"
@@ -34,11 +32,10 @@
 
   function changeSize(event: Event) {
     const input = event.target as HTMLInputElement
-    // prazno polje (ili nesto sto nije broj) ne menja velicinu
     if (input.value !== '') {
       canvasStore.resize(Number(input.value))
     }
-    input.value = String(canvasStore.size) // npr. upisano 50 -> u polju pise stvarna velicina 24
+    input.value = String(canvasStore.size)
   }
 </script>
 

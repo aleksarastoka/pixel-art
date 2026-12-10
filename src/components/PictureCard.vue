@@ -1,6 +1,5 @@
 <template>
   <div class="card">
-    <!-- klik na minijaturu ili ime otvara crtez na stranici Draw -->
     <RouterLink :to="{ name: 'draw-edit', params: { id: picture.picture_id } }">
       <PictureThumb :pixels="picture.picture_data" />
     </RouterLink>
@@ -8,13 +7,11 @@
       {{ picture.name }}
     </RouterLink>
 
-    <!-- klik na autora dodaje ?author= na istu stranicu, pa galerija prikazuje samo crteze tog autora -->
     <RouterLink class="author" :to="{ name: 'gallery', query: { author: picture.author.user_id } }">
       {{ picture.author.username }}
     </RouterLink>
     <span class="date">{{ date }}</span>
 
-    <!-- samo svoje crteze korisnik moze da preimenuje i obrise -->
     <div v-if="isMine" class="actions">
       <v-btn size="small" variant="tonal" @click="emit('rename')">Preimenuj</v-btn>
       <v-btn size="small" variant="tonal" color="error" @click="emit('remove')">Obriši</v-btn>
@@ -33,7 +30,6 @@
     picture: PictureDto
   }>()
 
-  // kartica sama ne menja crtez, nego javi galeriji sta je korisnik kliknuo
   const emit = defineEmits<{
     rename: []
     remove: []

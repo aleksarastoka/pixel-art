@@ -6,7 +6,6 @@
 
     <span class="spacer"></span>
 
-    <!-- sta se vidi u meniju zavisi od toga da li je korisnik prijavljen (Auth Store) -->
     <template v-if="authStore.isLoggedIn">
       <span class="username">{{ authStore.username }}</span>
       <RouterLink :to="{ name: 'gallery', query: { author: authStore.userId } }">My Gallery</RouterLink>
